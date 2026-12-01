@@ -29,3 +29,4 @@ def test_normalizar_ciudad(entrada, esperado):
 ])
 def test_parsear_salario(entrada, esperado):
     assert parsear_salario(entrada) == esperado
+
