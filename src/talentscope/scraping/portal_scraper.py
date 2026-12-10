@@ -4,7 +4,7 @@ Scraper del portal EmpleosTech.
 Estado (Sprint 0, equipo anterior):
   - Descarga y parsea SOLO la primera página del listado.   -> ver HU-10
   - No entra al detalle de cada oferta (faltan skills).      -> ver HU-11
-  - No tiene timeout, reintentos ni pausa entre peticiones.  -> ver BUG-04
+  - descargar() usa timeout y reintentos (BUG-04). Falta pausa entre peticiones.
 """
 import time
 
