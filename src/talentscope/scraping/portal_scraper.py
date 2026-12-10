@@ -4,19 +4,35 @@ Scraper del portal EmpleosTech.
 Estado (Sprint 0, equipo anterior):
   - Descarga y parsea SOLO la primera página del listado.   -> ver HU-10
   - No entra al detalle de cada oferta (faltan skills).      -> ver HU-11
-  - No tiene timeout, reintentos ni pausa entre peticiones.  -> ver BUG-04
+  - descargar() usa timeout y reintentos (BUG-04). Falta pausa entre peticiones.
 """
+import time
+
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
-from talentscope.config import DATA_PROCESSED, PORTAL_URL, USER_AGENT
-
+from talentscope.config import (DATA_PROCESSED, PORTAL_URL, REINTENTOS,
+                                TIMEOUT_SEGUNDOS, USER_AGENT)
 
 def descargar(url: str) -> str:
-    # FIXME BUG-04: sin timeout. Si el servidor no responde, el proceso se queda colgado.
-    respuesta = requests.get(url, headers={"User-Agent": USER_AGENT})
-    return respuesta.text
+    for intento in range(1, REINTENTOS + 1):  # intento 1, 2, 3
+        try:
+            respuesta = requests.get(
+                url,
+                headers={"User-Agent": USER_AGENT},
+                timeout=TIMEOUT_SEGUNDOS,  # máximo 10 s esperando
+            )
+            respuesta.raise_for_status()  # un 404 o 500 lanza un error
+            respuesta.encoding = "utf-8"  # así las tildes salen bien
+            return respuesta.text  # si todo salió bien, terminamos aquí
+        except requests.exceptions.RequestException as error:
+            print(f"Intento {intento} de {REINTENTOS} falló: {error}")
+            time.sleep(intento)  # espera 1 s, luego 2 s, luego 3 s
+    # Si llegamos aquí, los 3 intentos fallaron
+    raise RuntimeError(
+        f"No fue posible descargar la página después de {REINTENTOS} intentos."
+    )
 
 
 def parsear_listado(html: str) -> list[dict]:
